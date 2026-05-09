@@ -1,0 +1,241 @@
+syntax = "proto3";
+
+package recruitment;
+
+option go_package = "./pb";
+
+// ─── Common ──────────────────────────────────────────────────────────────────
+
+message CommonResponse {
+  bool   success = 1;
+  string message = 2;
+}
+
+// ─── Auth ─────────────────────────────────────────────────────────────────────
+
+message RegisterRequest {
+  string username = 1;
+  string password = 2;
+  string role     = 3; // "hr" | "candidate"
+}
+
+message LoginRequest {
+  string username = 1;
+  string password = 2;
+  string role     = 3;
+}
+
+message AuthResponse {
+  string token    = 1;
+  int64  user_id  = 2;
+  string role     = 3;
+  string username = 4;
+}
+
+// ─── Job ──────────────────────────────────────────────────────────────────────
+
+message Job {
+  int64  id           = 1;
+  string title        = 2;
+  string description  = 3;
+  string requirements = 4;
+  string salary_range = 5;
+  string location     = 6;
+  int64  hr_id        = 7;
+  string hr_name      = 8;
+  string status       = 9; // "active" | "inactive"
+  string created_at   = 10;
+  string updated_at   = 11;
+}
+
+message CreateJobRequest {
+  string title        = 1;
+  string description  = 2;
+  string requirements = 3;
+  string salary_range = 4;
+  string location     = 5;
+  int64  hr_id        = 6;
+}
+
+message UpdateJobRequest {
+  int64  job_id       = 1;
+  string title        = 2;
+  string description  = 3;
+  string requirements = 4;
+  string salary_range = 5;
+  string location     = 6;
+  int64  hr_id        = 7;
+}
+
+message TakeDownJobRequest {
+  int64 job_id = 1;
+  int64 hr_id  = 2;
+}
+
+message ListJobsRequest {
+  int32  page      = 1;
+  int32  page_size = 2;
+  string status    = 3;
+}
+
+message ListJobsResponse {
+  repeated Job jobs  = 1;
+  int64        total = 2;
+}
+
+message GetJobRequest {
+  int64 job_id = 1;
+}
+
+// ─── Candidate Profile ────────────────────────────────────────────────────────
+
+message CandidateProfile {
+  int64  id              = 1;
+  int64  user_id         = 2;
+  string name            = 3;
+  string phone           = 4;
+  string education       = 5;
+  string university      = 6;
+  string work_experience = 7;
+  string skills          = 8;
+  bool   has_resume      = 9;
+}
+
+message GetProfileRequest {
+  int64 user_id = 1;
+}
+
+message UpdateProfileRequest {
+  int64  user_id         = 1;
+  string name            = 2;
+  string phone           = 3;
+  string education       = 4;
+  string university      = 5;
+  string work_experience = 6;
+  string skills          = 7;
+}
+
+// ─── Resume ───────────────────────────────────────────────────────────────────
+
+message SaveResumeMetaRequest {
+  int64  candidate_id = 1;
+  string object_key   = 2;
+  string file_name    = 3;
+  int64  file_size    = 4;
+}
+
+message GetDownloadURLRequest {
+  int64 candidate_id = 1;
+}
+
+message GetDownloadURLResponse {
+  string download_url = 1;
+  string file_name    = 2;
+  bool   has_resume   = 3;
+}
+
+// ─── Application ─────────────────────────────────────────────────────────────
+
+message ApplyRequest {
+  int64 job_id       = 1;
+  int64 candidate_id = 2;
+}
+
+message ListApplicationsRequest {
+  int64 job_id    = 1;
+  int64 hr_id     = 2;
+  int32 page      = 3;
+  int32 page_size = 4;
+}
+
+message ApplicationRecord {
+  int64  id                  = 1;
+  int64  job_id              = 2;
+  string job_title           = 3;
+  int64  candidate_id        = 4;
+  string candidate_name      = 5;
+  string phone               = 6;
+  string education           = 7;
+  string university          = 8;
+  string work_experience     = 9;
+  string skills              = 10;
+  string resume_download_url = 11;
+  string applied_at          = 12;
+}
+
+message ListApplicationsResponse {
+  repeated ApplicationRecord applications = 1;
+  int64                       total       = 2;
+}
+
+// ─── AI Chat ──────────────────────────────────────────────────────────────────
+
+message ChatRequest {
+  int64  hr_id   = 1;
+  string message = 2;
+}
+
+message ChatResponse {
+  string reply = 1;
+}
+
+message GetChatHistoryRequest {
+  int64 hr_id = 1;
+}
+
+message ConversationMessage {
+  string role       = 1; // "user" | "assistant"
+  string content    = 2;
+  string created_at = 3;
+}
+
+message GetChatHistoryResponse {
+  repeated ConversationMessage messages = 1;
+}
+
+// ─── Upload URL ───────────────────────────────────────────────────────────────
+// Note: Resume upload goes through backend for validation.
+// This RPC returns the OSS object key after backend uploads the file.
+message UploadResumeRequest {
+  int64  candidate_id  = 1;
+  string file_name     = 2;
+  bytes  file_data     = 3;
+  string content_type  = 4;
+}
+
+message UploadResumeResponse {
+  bool   success    = 1;
+  string message    = 2;
+  string object_key = 3;
+}
+
+// ─── Service ──────────────────────────────────────────────────────────────────
+
+service RecruitmentService {
+  // Auth
+  rpc Register(RegisterRequest) returns (AuthResponse);
+  rpc Login(LoginRequest)       returns (AuthResponse);
+
+  // Jobs
+  rpc CreateJob(CreateJobRequest)     returns (Job);
+  rpc UpdateJob(UpdateJobRequest)     returns (Job);
+  rpc TakeDownJob(TakeDownJobRequest) returns (CommonResponse);
+  rpc ListJobs(ListJobsRequest)       returns (ListJobsResponse);
+  rpc GetJob(GetJobRequest)           returns (Job);
+
+  // Candidate Profile
+  rpc GetProfile(GetProfileRequest)       returns (CandidateProfile);
+  rpc UpdateProfile(UpdateProfileRequest) returns (CandidateProfile);
+
+  // Resume
+  rpc UploadResume(UploadResumeRequest)       returns (UploadResumeResponse);
+  rpc GetDownloadURL(GetDownloadURLRequest)   returns (GetDownloadURLResponse);
+
+  // Application
+  rpc Apply(ApplyRequest)                               returns (CommonResponse);
+  rpc ListApplications(ListApplicationsRequest)         returns (ListApplicationsResponse);
+
+  // AI Chat
+  rpc Chat(ChatRequest)                             returns (ChatResponse);
+  rpc GetChatHistory(GetChatHistoryRequest)         returns (GetChatHistoryResponse);
+}
